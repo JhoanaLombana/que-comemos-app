@@ -1,0 +1,777 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>¿Qué comemos?</title>
+<style>body{background:#faf6ec;color:#183e34;font:16px/1.5 system-ui;margin:auto;max-width:780px;padding:20px}h1,h2{font: bold 38px Georgia;margin:12px 0}h2{font-size:24px}header{background:#174c3e;color:ivory;padding:24px;border-radius:24px}button,select,input{font:inherit;color:inherit;border:1px solid #adc3b8;border-radius:10px;padding:8px;background:white;max-width:100%;box-sizing:border-box}button{cursor:pointer;font-weight:600;background:#f5cb86;color:#26392c;border:none;margin:4px}nav{position:sticky;top:0;background:#faf6ec;padding:8px 0}article{background:white;border:1px solid #e2dfd4;padding:14px;border-radius:15px;margin:9px 0}select{width:100%;font-weight:bold;margin:6px 0}small,summary{color:#82602b}input[type=number]{width:85px}input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#174c3e}.row{display:grid;grid-template-columns:1fr 90px 105px;gap:4px;align-items:center;padding:9px 0;border-bottom:1px solid #ddd}label{overflow-wrap:anywhere}p{margin:6px 0}@media print{nav,button{display:none}article,.row{break-inside:avoid}}.meal{font:bold 21px/1.35 Georgia;padding:8px 0;overflow-wrap:anywhere}.meal small{font:16px system-ui}select{white-space:normal}.item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee}.item span{flex:1}.item b{white-space:nowrap}strong{color:#986120}summary{padding:10px 0;cursor:pointer}.active{background:#174c3e;color:white}nav{position:static}button{font-size:15px}#status{font-size:13px}article{break-inside:auto}@media print{.tools,details,#status{display:none}.item{break-inside:avoid}}body{background:#f5f5ed;color:#193e32}header{background:#124c3d;padding:22px}nav{display:flex;gap:4px;flex-wrap:wrap}button{font-size:15px;margin:3px;padding:10px 12px;border-radius:12px}nav button{background:white;border:1px solid #cedbd1}nav button:nth-child(2){background:#164d3d;color:white}summary{color:#275743;font-weight:600}article{padding:18px;margin:14px 0}input[type=search],textarea{width:100%;padding:12px;font:inherit;box-sizing:border-box}small{letter-spacing:.04em}#status{display:block;font-size:12px}details+details{border-top:1px solid #eee}.meal{font-size:23px}h1{font-size:36px}h2{font-size:24px}body{padding:12px}input[type=checkbox]{margin-right:6px}</style>
+<header>COCINA EN FAMILIA<h1>¿Qué comemos?</h1><button onclick="move(-1)">‹</button> <span id="period"></span> <button onclick="move(1)">›</button><p id="cook"></p></header>
+<nav><button onclick="show(0)">Mi semana</button><button onclick="show(1)">Mercado</button><button onclick="show(5)">Nevera · Voz</button><button onclick="show(2)">Básicos</button><button onclick="show(3)">Recetario</button><button onclick="show(4)">Reponer</button></nav><div class="tools"><button class="active" onclick="downloadWeek()">Guardar copia</button><button onclick="document.getElementById('cargar').click()">Cargar semana</button><input id="cargar" hidden type="file" accept=".json" onchange="importarSemana(this)"><span id="status"></span></div><main id="main"></main><script type="application/json" id="snapshot">{"id":"hogar","data":{},"week":0}</script>
+<script>
+const recipes=[
+['Pollo thai','Sin sopa.',{Pechuga:900,Arroz:260,'Leche de coco':400,Brócoli:250,Zucchini:200,Zanahoria:150,Puerro:100,'Pimentón rojo':180,'Crema de leche':150,Jengibre:15,Ajo:10,Curry:8,Soya:25}],
+['Bistec encebollado','Sopa de verduras y ensalada de remolacha con yogur y limón.',{'Res para bistec':1000,Cebolla:300,Remolacha:300,Papa:550,Zanahoria:250,Arvejas:160,Yogur:80,Limón:1,Aguacate:1}],
+['Tilapia al ajillo','Arroz con coco y patacones.',{Tilapia:1000,Ajo:25,Mantequilla:40,Arroz:250,'Leche de coco':400,'Plátano verde':3},'Cocina el arroz con leche de coco y agua. Fríe el plátano en trozos, aplástalos y vuelve a freír. Dora los filetes y termina con ajo picado en mantequilla a fuego bajo.'],
+['Lomo de cerdo','Crema de tomate y zanahoria, ensalada árabe de garbanzos y aguacate.',{'Lomo de cerdo':900,Tomate:750,Zanahoria:250,'Garbanzo seco':240,Pepino:1,'Cebolla morada':100,Perejil:15,Limón:2,Aguacate:1}],
+['Albóndigas en salsa criolla','Arroz, sopa de lentejas, ensalada y aguacate.',{'Res molida':900,Tomate:600,Cebolla:180,Arroz:220,Lentejas:140,Papa:200,Zanahoria:200,Pepino:1,Aguacate:1}],
+['Pollo a la naranja','Dora la pechuga en tiras. Añade zumo de naranja, soya y jengibre, cocina por completo y reduce la salsa. Sirve con arroz y ensalada de repollo.',{Pechuga:900,Naranja:4,Soya:30,Jengibre:15,Arroz:240,Repollo:300,Zanahoria:150,Limón:1,Aguacate:1}],
+['Costillitas BBQ','Yuca y ensalada fresca. Sazona la víspera.',{'Costilla con hueso':1500,BBQ:180,Yuca:1000,Tomate:300,Pepino:1,Aguacate:1}],
+['Arroz con pollo','Papitas y aguacate. Sin sopa adicional.',{Pechuga:850,Arroz:300,Salchicha:150,Zanahoria:150,Arvejas:120,Pimentón:150,Cebolla:100,Ajo:10,BBQ:25,'Salsa de tomate':35,'Papas air fryer':400,Aguacate:1}],
+['Carne desmechada','Yuca, hogao y ensalada.',{Sobrebarriga:1100,Yuca:900,Tomate:500,Cebolla:180,Pepino:1,Aguacate:1}],
+['Trucha','Arroz con coco y patacones.',{'Filete de trucha':1000,Arroz:250,'Leche de coco':400,'Plátano verde':3,Limón:2}],
+['Pechuga XXL','Papas a la francesa y ensalada de repollo.',{Pechuga:1000,Harina:180,Huevos:2,'Papas air fryer':800,Repollo:350,Zanahoria:120,Mayonesa:80}],
+['Perniles con miel, soya y fresas','Arroz con arvejas, crema de zucchini y ensalada.',{Perniles:1800,Fresas:500,Miel:60,Soya:60,Ajo:12,Jengibre:15,Limón:2,Arroz:220,Arvejas:120,Zucchini:550,Tomate:250,Pepino:1,Aguacate:1}],
+['Carne guisada','Papa, zanahoria, arvejas, yuca y ensalada de maíz.',{'Res para guisar':1000,Papa:400,Zanahoria:200,Arvejas:150,Yuca:600,Maíz:180,Tomate:350,Cebolla:150,Pepino:1,Aguacate:1}],
+['Cerdo al limón','Dora el lomo con ajo, cocina completamente y termina con limón. Sirve con puré y brócoli.',{'Lomo de cerdo':900,Limón:2,Ajo:15,Papa:800,Leche:120,Brócoli:400}],
+['Comemos fuera','',{}]]
+const salads=[
+['Sin ensalada adicional','',{}],
+['Árabe de garbanzos','Remoja los garbanzos, cocina hasta ablandar y escurre. Mezcla fríos con pepino, tomate, cebolla y perejil picados. Aliña con limón, oliva y comino.',{'Garbanzo seco':200,Pepino:1,Tomate:250,'Cebolla morada':70,Perejil:15,Limón:2,'Aceite de oliva':30,Comino:2}],
+['Aguacate y tomate','Corta en gajos, añade la cebolla en plumas y termina con cilantro y limón.',{Aguacate:2,Tomate:300,'Cebolla morada':60,Cilantro:12,Limón:1}],
+['Repollo morado, mango y fresas','Corta el repollo en tiras finas y las frutas en cubos. Mezcla crema y miel. Incorpora las pasas y termina con las almendras justo al servir.',{'Repollo morado':250,'Manzana roja':1,Mango:1,Fresas:150,'Uvas pasas':35,Almendras:35,'Crema de leche':90,Miel:15}],
+['Remolacha con yogur','Cuece las verduras por separado, enfría y corta en cubos. Aliña con yogur y limón.',{Remolacha:300,Papa:250,Zanahoria:130,Arvejas:80,Yogur:80,Limón:1}],
+['Repollo cremoso','Ralla las verduras y mezcla con mayonesa y limón.',{Repollo:300,Zanahoria:130,Mayonesa:75,Limón:1}],
+['Pepino y aguacate','Mezcla las hortalizas en cubos y adereza al servir.',{Pepino:1,Tomate:200,Aguacate:1,Limón:1}],
+['Papa, arvejas y huevo','Cuece las verduras y los huevos, deja enfriar, corta en dados y liga con mayonesa.',{Papa:450,Arvejas:120,Huevos:3,Zanahoria:150,Mayonesa:70}],
+['Espinaca y ajonjolí','Mezcla hojas y vegetales. Bate el limón con oliva y añade el ajonjolí al final.',{Espinaca:150,'Tomate cherry':180,Pepino:1,Ajonjolí:15,Limón:1,'Aceite de oliva':25}],
+['Maíz y aguacate','Mezcla el maíz cocido con tomate, pepino y aguacate. Añade limón y cilantro.',{Maíz:180,Tomate:180,Pepino:1,Aguacate:1,Cilantro:10,Limón:1}]]
+salads.push(
+ ['Mediterránea','Lava y seca las espinacas o la rúcula. Parte los tomates por la mitad, corta el pepino y la cebolla en rodajas finas y asa el pimentón en tiras. Mezcla con las aceitunas y el feta desmenuzado. Bate el jugo de limón con aceite de oliva, orégano, sal y pimienta. Aliña al servir.',{Espinaca:150,'Tomate cherry':200,Pepino:1,'Aceitunas negras':60,'Queso feta':90,'Cebolla morada':50,'Pimentón rojo':150,Limón:1,'Aceite de oliva':30,Orégano:2}],
+ ['Quinoa y verduras','Cocina la quinoa según el paquete y deja enfriar. Corta en cubos los pimentones, el pepino y el tomate. Añade la cebolla en rodajas finas y el perejil picado. Mezcla con la quinoa y adereza con jugo de limón, aceite de oliva, balsámico, sal y pimienta.',{'Quinoa seca':140,'Pimentón rojo':90,'Pimentón amarillo':90,Pepino:1,Tomate:200,'Cebolla morada':50,Perejil:15,Limón:1,'Aceite de oliva':30,'Vinagre balsámico':15}],
+ ['Garbanzos y atún','Remoja y cocina los garbanzos. Escúrrelos, enjuágalos y deja enfriar. Escurre el atún y mezcla con los garbanzos, el pimentón y el pepino en cubos, la cebolla en rodajas finas y las hojas de menta. Aliña con jugo de limón, aceite de oliva, vinagre de manzana, sal y pimienta.',{'Garbanzo seco':150,'Atún en agua (peso escurrido)':200,'Pimentón rojo':120,'Cebolla morada':50,Pepino:1,Menta:10,Limón:1,'Aceite de oliva':30,'Vinagre de manzana':15}],
+ ['Espinacas y fresas','Lava y seca las espinacas. Añade las fresas en rodajas, las almendras laminadas, el queso de cabra desmenuzado y el aguacate en cubos. Bate el jugo de naranja con aceite de oliva, miel, balsámico, sal y pimienta. Añade al servir.',{Espinaca:160,Fresas:220,Almendras:35,'Queso de cabra':80,Aguacate:1,Naranja:1,'Aceite de oliva':25,Miel:15,'Vinagre balsámico':15}],
+ ['Col rizada (kale) y manzana','Lava y pica la col. Corta la manzana verde en láminas finas. Mezcla con las nueces picadas, los arándanos secos y el parmesano rallado. Bate el jugo de limón con aceite de oliva, mostaza Dijon, miel, sal y pimienta. Incorpora la vinagreta.',{'Col rizada (kale)':180,'Manzana verde':1,Nueces:40,'Arándanos secos':40,Parmesano:40,Limón:1,'Aceite de oliva':30,'Mostaza Dijon':12,Miel:15}],
+ ['Brotes y aguacate','Lava los brotes de alfalfa o de soya. Mezcla con el aguacate en cubos, la zanahoria rallada, el pepino en rodajas y los tomates cortados por la mitad. Bate el jugo de lima con aceite de oliva y vinagre de arroz. Añade salsa de soya si la elegiste y termina con ajonjolí tostado.',{'Brotes de alfalfa':120,Aguacate:1,Zanahoria:120,Pepino:1,'Tomate cherry':180,Lima:1,'Aceite de oliva':25,'Vinagre de arroz':15,Ajonjolí:12}]
+)
+function saladItems(i){
+ const id=s.salad[i]
+ const items={...salads[id][2]}
+ if(id===10 && s.options[i]?.rucula){
+  items['Rúcula']=items.Espinaca
+  delete items.Espinaca
+ }
+ if(id===15){
+  if(s.options[i]?.brotes){
+   items['Brotes de soya']=items['Brotes de alfalfa']
+   delete items['Brotes de alfalfa']
+  }
+  if(s.options[i]?.salsa)items.Soya=10
+ }
+ return items
+}
+function choices(i){
+ function option(key,label){
+  return '<label><input type="checkbox" '+(s.options[i]?.[key]?'checked':'')+' onchange="s.options['+i+'].'+key+'=this.checked;show(0)"> '+label+'</label><br>'
+ }
+ if(s.salad[i]===10)return option('rucula','Usar rúcula en lugar de espinaca')
+ if(s.salad[i]===15)return option('brotes','Usar brotes de soya en lugar de alfalfa')+option('salsa','Agregar 10 ml de salsa de soya')
+ return ''
+}
+const defaults=[0,4,6,1,6,5,6,0,2,0,5,6,9,0,0]
+function separate(id,description,amounts){
+ recipes[id][1]=description
+ for(const [key,value] of Object.entries(amounts)){
+  recipes[id][2][key]-=value
+  if(!recipes[id][2][key])delete recipes[id][2][key]
+ }
+}
+separate(1,'Sopa de verduras y bistec con cebolla.',{...salads[4][2],Aguacate:1})
+
+separate(3,'Crema de tomate y zanahoria. Lomo a la plancha con aguacate.',{'Garbanzo seco':240,Pepino:1,Tomate:250,'Cebolla morada':100,Perejil:15,Limón:2})
+separate(4,'Arroz y sopa de lentejas.',{Tomate:200,Pepino:1,Aguacate:1,Zanahoria:80})
+separate(5,recipes[5][1].split(' y ensalada')[0]+'.',{Repollo:300,Zanahoria:150,Limón:1,Aguacate:1})
+separate(6,'Yuca. Sazona la víspera.',{Tomate:300,Pepino:1,Aguacate:1})
+separate(8,'Yuca y hogao.',{Tomate:200,Pepino:1,Aguacate:1})
+separate(10,'Papas a la francesa.',{Repollo:350,Zanahoria:120,Mayonesa:80})
+separate(11,'Arroz con arvejas y crema de zucchini.',{Tomate:250,Pepino:1,Aguacate:1})
+separate(12,'Papa, zanahoria, arvejas y yuca.',{Maíz:180,Tomate:180,Pepino:1,Aguacate:1})
+const rice={Arroz:240}
+const hogao={Tomate:400,Cebolla:150,Ajo:12}
+const chinese={Brócoli:250,Zanahoria:150,Pimentón:150,Zucchini:200,Habichuela:150,Cebolla:80,Soya:30,Jengibre:12,Ajo:10}
+const soup={Yuca:500,'Plátano verde':2,Papa:500,Mazorca:2,Cilantro:25,'Cebolla larga':100,Ajo:12,Arroz:200}
+const lasagna={...hogao,'Pasta de lasaña':350,Leche:1000,'Caldo de pollo':100,Harina:75,Mantequilla:75,Mozzarella:350,Parmesano:70,'Pasta de tomate':80,Orégano:3}
+function dish(name,side,ingredients,salad,steps){
+ defaults.push(salad)
+ recipes.push([name,side,ingredients,steps])
+}
+dish('Arroz chaufa de pollo','Arroz salteado con tortilla y cebolla larga.',{Arroz:320,Pechuga:800,Huevos:4,'Cebolla larga':100,Soya:60,Jengibre:18,Ajo:12,Pimentón:150,'Aceite vegetal':35},0,'Cocina el arroz y enfríalo en la nevera. Haz una tortilla y córtala en tiras. Dora el pollo en cubos por tandas hasta cocinarlo. Saltea ajo, jengibre y pimentón, incorpora arroz y soya. Devuelve el pollo y termina con huevo y cebolla larga.')
+dish('Lengua en salsa criolla','Arroz blanco y salsa de tomate y pimentón.',{'Lengua de res':1300,...hogao,Pimentón:150,Laurel:1,...rice},4,'Cocina la lengua con laurel hasta que esté tierna. Pélala tibia y rebana. Sofríe los vegetales, añade un poco del caldo y termina las tajadas en la salsa. Sirve con arroz.')
+dish('Sobrebarriga en salsa','Papa sudada y arroz.',{Sobrebarriga:1150,...hogao,Papa:600,...rice},2,'Cocina la sobrebarriga hasta ablandar. Prepara hogao, añade caldo de cocción, la papa en trozos y la carne en porciones. Cocina hasta que la papa esté tierna.')
+dish('Rollitos de tres carnes','Sin relleno ni salsa. Adobo de cerveza.',{'Res molida':350,'Cerdo molido':350,'Pollo molido':350,Cerveza:120,Ajo:14,Cebolla:80,Comino:3},7,'Mezcla las tres carnes con el ajo, cebolla rallada y comino. Agrega la cerveza poco a poco. Forma rollos compactos, envuelve en papel de horno y hornea hasta cocinar completamente el centro. Destapa, dora y rebana.')
+dish('Pechugas rellenas','Relleno de res y cerdo, cubierta de tocineta y puré.',{'Pechuga en mariposa':900,'Cerdo molido':200,'Res molida':200,Tocineta:200,Cebolla:100,Ajo:10,Papa:800,Leche:120,Mantequilla:30},3,'Sofríe la carne molida con ajo y cebolla hasta cocinarla. Abre las pechugas en libro, rellena y enrolla con tocineta. Hornea hasta que el centro esté completamente cocido. Sirve con puré.')
+dish('Ajiaco','Tres papas, guascas, mazorca, aguacate y arroz.',{Pechuga:950,'Papa amarilla':600,Papa:500,'Papa sabanera':400,Mazorca:3,Guascas:15,'Cebolla larga':80,'Crema de leche':120,Alcaparras:50,Aguacate:2,Arroz:180},0,'Cocina pollo, cebolla y mazorca en agua. Retira el pollo cocido y desmecha. Añade las papas en rodajas y deja que la amarilla espese el caldo. Termina con guascas y pollo. Sirve crema y alcaparras aparte.')
+dish('Fríjoles verdes con pezuña','Arroz y plátano maduro.',{'Fríjol verde desgranado':1000,'Pezuña de cerdo':1500,...hogao,'Plátano maduro':2,...rice},2,'Cocina primero la pezuña y añade los fríjoles verdes cuando esté tierna. Incorpora el hogao y espesa con parte del fríjol triturado. Asa el maduro.')
+dish('Lentejas con carne molida','Arroz y papa.',{Lentejas:300,'Res molida':750,...hogao,Papa:350,Zanahoria:150,...rice},6,'Cuece las lentejas con zanahoria y papa. Dora la carne, agrega el hogao y mezcla con las lentejas hasta que espesen.')
+dish('Vegetales al estilo chino con res','Arroz blanco y verduras salteadas.',{...chinese,...rice,'Res en tiras':900},0,'Saltea la res por tandas. Cocina primero zanahoria, habichuela y brócoli, luego las demás verduras. Incorpora ajo, jengibre, soya y carne. Sirve sobre arroz.')
+dish('Sopa de chócolo con carne','Incluye carne a la plancha, arroz y la ensalada elegida.',{Maíz:600,Leche:350,Cebolla:100,Mantequilla:25,'Res para bistec':1000,...rice},2,'Sofríe cebolla en mantequilla, agrega maíz y agua, cocina y licúa parte del maíz con leche. Vuelve a calentar a fuego suave. Asa la carne y acompaña con arroz y ensalada.')
+dish('Pollo sudado en crema de coco','Papa y arroz blanco.',{'Pollo en presas':1500,...hogao,'Crema de coco sin azúcar':300,Papa:500,Cilantro:15,...rice},6,'Dora el pollo. Agrega hogao, papa y un poco de agua. Tapa y cocina hasta que las presas estén hechas. Añade crema de coco a fuego suave y termina con cilantro.')
+dish('Pollo con champiñones','Salsa cremosa y arroz.',{Pechuga:900,Champiñones:400,'Crema de leche':250,Mantequilla:30,Cebolla:100,Ajo:12,...rice},8,'Dora el pollo y reserva. Saltea champiñones en mantequilla, añade ajo y cebolla. Incorpora la crema y termina de cocinar el pollo en la salsa.')
+for(const [name,meat] of [['res',{'Costilla de res':1500}],['cerdo',{'Costilla con hueso':1500}],['res y cerdo',{'Costilla de res':750,'Costilla con hueso':750}]]){
+ dish('Sancocho de '+name,'Yuca, plátano, papa, mazorca y arroz.',{...soup,...meat},2,'Cocina las costillas con ajo y cebolla hasta ablandar. Añade plátano y mazorca, después yuca y papa. Deja espesar y termina con cilantro. Sirve el arroz aparte.')
+}
+for(const mixed of [true,false]){
+ dish(mixed?'Lasaña mixta':'Lasaña de res','Salsa napolitana y bechamel familiar.',{...lasagna,...(mixed?{'Res molida':450,Pechuga:400}:{'Res molida':900})},8,'Dora la carne y añade hogao, pasta de tomate y orégano. Cocina harina con mantequilla y agrega poco a poco un litro de leche y 100 ml de caldo.'+(mixed?' Mezcla el pollo cocido y desmechado con un poco de bechamel.':'')+' Alterna pasta preparada según el empaque, rellenos, salsa y quesos. Hornea hasta ablandar la pasta y gratinar.')
+}
+dish('Pasta al pesto con pollo','Pechuga a la plancha y pesto de albahaca.',{Pasta:400,Pechuga:850,Albahaca:70,Parmesano:90,Almendras:60,Ajo:8,'Aceite de oliva':100},6,'Tritura albahaca, ajo, almendras, parmesano y oliva. Mezcla con pasta cocida y un poco de agua de cocción fuera del fuego. Acompaña con pollo a la plancha.')
+dish('Pasta con pollo','Salsa blanca y parmesano.',{Pasta:400,Pechuga:900,'Crema de leche':250,Parmesano:80,Ajo:10,Cebolla:100},8,'Saltea el pollo con ajo y cebolla hasta cocinarlo. Añade crema y liga con la pasta cocida y parmesano.')
+dish('Pasta napolitana con verduras y carne molida','Tomate, zucchini, pimentón y zanahoria.',{Pasta:400,'Res molida':850,...hogao,Zucchini:200,Pimentón:150,Zanahoria:150,'Pasta de tomate':80,Orégano:3,Parmesano:60},0,'Dora la carne, incorpora las verduras en dados y el hogao. Añade pasta de tomate, orégano y un poco de agua. Reduce y mezcla con la pasta. Termina con parmesano.')
+dish('Costillas al estilo del asado huilense','Yuca y arepa. Adobo desde la víspera.',{'Costilla con hueso':1600,Cerveza:180,'Naranja agria':2,Vinagre:40,Ajo:30,'Cebolla larga':100,Comino:5,Orégano:4,Tomillo:4,Laurel:2,Yuca:900,Arepas:4},2,'Tritura ajo, cebolla y hierbas con comino. Mezcla con cerveza, jugo de naranja agria y vinagre. Adoba las costillas en la nevera desde la víspera. Hornea tapadas hasta que estén tiernas y destapa para dorar. Sirve con yuca cocida y arepa.')
+recipes[7][3]='Cocina y desmecha el pollo. Reserva el caldo. Dora las salchichas y sofríe las verduras. Incorpora arroz, salsas y caldo, cocina y termina con pollo y salchichas. Sirve con papitas y aguacate.'
+recipes[0][3]='Asa el pimentón rojo fresco hasta darle un sabor ahumado. Pélalo y córtalo en tiras. Dora el pollo en cubos y saltea las verduras con ajo, jengibre y curry. Incorpora el pimentón ahumado, la leche de coco y la soya. Cuando el pollo esté cocido, agrega la crema de leche a fuego bajo, mezcla y sirve con arroz blanco.'
+
+dish('Cazuela de mariscos','Con arroz blanco y patacones. Variante sin camarón ni langosta. Contiene moluscos. Verifica tolerancia, ingredientes y posible contacto con crustáceos antes de prepararla.',{'Pescado blanco':500,'Calamar limpio':300,'Mejillones sin concha':200,'Leche de coco':400,'Crema de leche':200,Tomate:300,Cebolla:120,Pimentón:150,Ajo:12,Cilantro:15,Arroz:240,'Plátano verde':2},0,'Prepara el arroz y los patacones aparte. Sofríe cebolla, ajo, tomate y pimentón. Añade leche de coco y un poco de agua. Cocina los mejillones y el pescado en la salsa, incorpora el calamar al final y cocina todo por completo. Agrega la crema a fuego suave y termina con cilantro. Evita mezclas de mariscos y caldos de crustáceos.')
+const sides=[
+'arroz blanco','sopa de verduras','arroz con coco y patacones','crema de tomate y zanahoria, aguacate','arroz y sopa de lentejas','arroz','yuca','papitas y aguacate','yuca y hogao','arroz con coco y patacones','papas a la francesa','arroz con arvejas y crema de zucchini','papa, zanahoria, arvejas y yuca','puré y brócoli','','tortilla y cebolla larga','arroz blanco','papa sudada y arroz','adobo de cerveza','puré de papa','arroz y aguacate','arroz y plátano maduro','arroz y papa','arroz blanco','carne a la plancha y arroz','papa y arroz blanco','arroz','yuca, plátano, papa, mazorca y arroz','yuca, plátano, papa, mazorca y arroz','yuca, plátano, papa, mazorca y arroz','res, pollo y bechamel','salsa napolitana y bechamel','pechuga a la plancha','salsa blanca y parmesano','zucchini, pimentón y zanahoria','yuca y arepa','arroz blanco y patacones']
+recipes[0][0]='Pollo thai con verduras, leche de coco, crema de leche y pimentón ahumado'
+recipes[24][0]='Sopa de chócolo'
+recipes.forEach((recipe,index)=>{
+ if(sides[index])recipe[0]+=' ('+sides[index]+')'
+})
+dish('Tilapia al ajillo (arroz con coco y papas a la francesa)','Arroz con coco y papas a la francesa.',{Tilapia:1000,Ajo:25,Mantequilla:40,Arroz:250,'Leche de coco':400,'Papas air fryer':800},6,'Cocina el arroz con leche de coco y agua. Dora las papas a la francesa en la freidora de aire. Dora los filetes y termina con ajo picado en mantequilla a fuego bajo.')
+salads[2]=['Aguacate con lechuga y pepino','Mezcla lechuga, pepino, cebolla morada y aguacate. Aliña con cilantro, aceite de oliva, pimienta negra y limón.',{Aguacate:2,Lechuga:1,Pepino:1,'Cebolla morada':60,Cilantro:12,'Aceite de oliva':25,'Pimienta negra':1,Limón:1}]
+salads[4]=['Remolacha, zanahoria y papa','Cocina las verduras por separado, enfría y corta en cubos. Adereza con mayonesa, limón y cilantro.',{Remolacha:300,Zanahoria:150,Papa:250,Mayonesa:70,Limón:1,Cilantro:12}]
+salads[7]=['Arvejas, zanahoria y papa','Cocina las arvejas y las verduras en cubos hasta que estén tiernas. Escurre y mezcla.',{Arvejas:180,Zanahoria:180,Papa:350}]
+const family=id=>id===37?2:id>=38&&id<50?38:id
+const proteins=[['pollo',{Pechuga:900}],['res',{'Res para bistec':1000}],['cerdo',{'Lomo de cerdo':900}],['atún',{'Atún en agua (peso escurrido)':600}]]
+const garnishes=[['aguacate',{Aguacate:2}],['papas a la francesa',{'Papas air fryer':800}],['yuquitas',{'Yuquitas congeladas':800}]]
+for(const [name,protein] of proteins){
+ const base=salads[name==='atún'?12:1]
+ for(const [label,garnish] of garnishes){
+ dish('Ensalada de garbanzos con '+name+' ('+label+')','Plato fuerte con '+label+'.',{...base[2],'Garbanzo seco':300,...protein,...garnish},0,base[1]+(name==='atún'?'':' Sirve con '+name+' a la plancha.')+' Acompaña con '+label+'.')
+ }
+}
+const pairs=[[15,6],[4,2],[2,8],[7,10],[6,8],[5,15],[5,3],[8,10],[2,4],[2,8],[5,3],[8,6],[9,2],[8,13],[],[15,8],[4,2],[2,8],[7,3],[3,8],[8,10],[2,6],[2,8],[15,8],[2,6],[6,8],[8,10],[2,6],[2,6],[2,6],[8,10],[10,8],[8,6],[10,8],[8,6],[2,5],[6,8],[2,8]]
+defaults[3]=7
+function changeMeal(i,id){
+ const other=s.plan.findIndex((v,j)=>j!==i&&family(v)===family(id))
+ if(id!==14&&other>=0&&!confirm('Ya elegiste este plato el '+days[other].toLowerCase()+'. ¿Quieres repetirlo el '+days[i].toLowerCase()+'?')){
+ show(0)
+ return
+ }
+ if(family(id)!==family(s.plan[i]))s.salad[i]=defaults[id]
+ if(s.previousSalads)delete s.previousSalads[i]
+ s.approved=false
+ s.plan[i]=id
+ cambiarComponentes(i)
+ show(0)
+}
+function suggestions(i,id){
+ const picks=pairs[id]||[]
+ if(!picks.length)return ''
+ return '<div><small>SUGERIDAS PARA ESTE PLATO</small><br>'+picks.map(j=>'<button onclick="s.salad['+i+']='+j+';show(0)">'+(s.salad[i]===j?'✓ ':'')+salads[j][0]+'</button>').join('')+'</div>'
+}
+const basics={Huevos:40,Arepas:16,Leche:3000,Yogur:500,Queso:400,Papaya:1,Banano:8,Mandarina:6,Tomate:500,Cebolla:200}
+const unit=k=>packs.has(k)?"paq./u":['Manzana','Lechuga','Manzana verde','Lima','Mango','Manzana roja','Laurel','Mazorca','Naranja agria','Plátano maduro','Huevos','Arepas','Papaya','Banano','Mandarina','Limón','Aguacate','Naranja','Pepino','Plátano verde'].includes(k)?'u':['Vinagre balsámico','Vinagre de arroz','Vinagre de manzana','Cerveza','Vinagre','Aceite vegetal','Aceite de oliva','Crema de coco sin azúcar','Crema de leche','Caldo de pollo','Leche','Leche de coco','Soya'].includes(k)?'ml':'g'
+const days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']
+let data={},week=0,tab=0,s
+const backup=document.getElementById('snapshot')
+const embedded=JSON.parse(backup.textContent)
+const key='queComemosPublico-'+embedded.id
+let editStock=false
+let previous=''
+let saved=null
+try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+if(saved)previous=JSON.stringify(saved)
+const initial=saved||embedded
+data=initial.data
+week=initial.week
+if(!saved&&embedded.id==='hogar'){
+ const today=new Date()
+ week=Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-Date.UTC(2026,11,14)+3*86400000)/604800000)
+}
+function persist(){
+ const status=document.getElementById('status')
+ const value=JSON.stringify({data,week})
+ try{
+ if(previous!==value){
+ const current=localStorage.getItem(key)
+ if(current && previous && current!==previous)throw Error()
+ localStorage.setItem(key,value)
+ if(localStorage.getItem(key)!==value)throw Error()
+ previous=value
+ }
+ status.textContent='Guardado en este navegador · '+new Date().toLocaleTimeString('es-CO')
+ }catch{status.textContent='No se pudo guardar aquí. Descarga tu semana antes de salir.'}
+}
+function downloadWeek(){
+ const copy=document.documentElement.cloneNode(true)
+ copy.querySelector('#main').innerHTML=''
+ copy.querySelector('#snapshot').textContent=JSON.stringify({data,week,id:Date.now()}).replaceAll('<','\\u003c')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob(['<!doctype html>'+copy.outerHTML],{type:'text/html;charset=utf-8'}))
+ link.download='Mi_mercado_'+new Date().toISOString().slice(0,10)+'.html'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function category(k){
+ if(home.includes(k))return 'Aseo y hogar'
+ if(/Pechuga|Res |res$|cerdo|Cerdo|Tilapia|Costilla|Perniles|Pollo|Salchicha|Tocineta|trucha|Pescado|Calamar|Mejillones|Sobrebarriga/.test(k))return 'Carnes y pescado'
+ if(/Huevos|Leche$|Yogur|Queso|Crema de leche|Mantequilla|Parmesano|Mozzarella|Arepas/.test(k))return 'Desayunos y refrigerados'
+ if(/congelad|air fryer|Arvejas|^Maíz/.test(k))return 'Congelados'
+ if(/^(Papa|Tomate|Cebolla|Pepino|Limón|Pimentón|Puerro|Ajo$|Cilantro|Lechuga|Repollo|Zanahoria|Aguacate|Yuca|Brócoli|Zucchini|Papaya|Banano|Mandarina|Naranja|Plátano|Remolacha|Jengibre|Manzana|Perejil|Fresas|Mango|Espinaca|Champiñones|Albahaca|Apio|Mazorca|Rúcula|Menta|Lima|Col rizada|Brotes|Habichuela)/.test(k))return 'Frutas y verduras'
+ return 'Despensa'
+}
+function amount(k,n){
+ if(k==='Quesitos'&&n===1000)return '2 × 500 g'
+ if(k==='Huevos')return n+' u'
+ if(k==='Perniles'&&n===1800)return '5 grandes (1,8 kg)'
+ const u=unit(k)
+ if(n>=1000&&(u==='g'||u==='ml'))return (n/1000).toLocaleString('es-CO')+(u==='g'?' kg':' L')
+ return n+' '+u
+}
+function approve(){
+ s.approved=true
+ show(1)
+}
+function shopping(){
+ const summary=s.plan.map((id,i)=>'<p><b>'+days[i]+'</b> · '+componentesTitulo(i)+(s.salad[i]?' + '+salads[s.salad[i]][0]:'')+'</p>').join('')
+ let html='<details><summary>Ver los siete almuerzos</summary>'+summary+'</details><div class=tools>'
+ for(const store of ['Ambos','D1','Madrid'])html+='<button class="'+(store===filterShop?'active':'')+'" onclick="filterShop=this.textContent;show(1)">'+store+'</button>'
+ html+='<button onclick="editStock=!editStock;show(1)">'+(editStock?'Volver a comprar':'En casa')+'</button><button onclick="imprimirMercado()">Imprimir una hoja</button></div>'
+ if(editStock)html+='<p>Escribe lo que tienes en la unidad indicada. Los cambios se descuentan al salir del campo.</p>'
+ const totals=total()
+ for(const store of ['D1','Madrid']){
+ if(filterShop!=='Ambos'&&filterShop!==store)continue
+ let sections={},done=[],count=0
+ for(const k of Object.keys(totals).sort((a,b)=>a.localeCompare(b,'es'))){
+ if(!totals[k]||shop(k)!==store)continue
+ const q=buy(k,totals[k])
+ const checked=q&&s.done[k]===q
+ if(!editStock&&!q)continue
+ const row=editStock?'<div class=row>'+k+field('have',k)+'<b>'+unit(k)+'</b></div>':'<label class=item><input type=checkbox data-key="'+k+'" '+(checked?'checked':'')+' onchange="s.done[this.dataset.key]=this.checked?'+q+':null;show(1)"><span>'+k+'</span><b>'+amount(k,q)+'</b></label>'
+ if(checked&&!editStock){done.push(row);continue}
+ if(q&&!checked)count++
+ const group=category(k)
+ ;(sections[group]??=[]).push(row)
+ }
+ html+='<h2>'+store+' · '+count+' pendientes</h2>'
+ for(const [name,rows] of Object.entries(sections))html+='<article><strong>'+name+'</strong>'+rows.join('')+'</article>'
+ if(done.length)html+='<details><summary>En el carrito · '+done.length+'</summary>'+done.join('')+'</details>'
+ if(store==='D1'&&home.some(k=>!s.stock[k]))html+='<details class=tools><summary>Revisar aseo y hogar</summary>'+hygiene()+'</details>'
+ }
+ return html
+}
+
+const home=['Toallitas de cocina','Servilletas','Limpiones de cocina','Bolsas para basura','Jabón de loza','Esponjas abrasivas (Sabras)','Aromatizante de pisos','Límpido','Limpiajuntas','Champú para muebles','Jabón azul','Jabón para lavar ropa','Jabón corporal','Crema dental','Seda dental','Papel higiénico','Limpiavidrios']
+const pantry=['Quesitos','Frutos secos','Aceitunas','Miel','Queso','Mozzarella','Parmesano','Queso feta','Queso de cabra','Mantequilla','Ghee','Aceite de oliva','Aceitunas negras','Aceitunas verdes','Maíz','Arvejas','Arroz','Azúcar','Almendras','Nueces','Otros frutos secos','Uvas pasas','Arándanos secos','Yuquitas congeladas','Papas air fryer','Otros congelados']
+const madrid=['Cebolla larga','Pasta de tomate','Pimentón amarillo','Manzana','Café','Chocolate','Avena','Aceite vegetal','Sal','Pimienta','Comino','Vinagre','Cilantro','Caldo de pollo']
+const packs=new Set([...home,'Ghee','Aceitunas','Frutos secos','Otros congelados'])
+const d1=new Set([...home,...pantry,'Miel','Quesitos','Frutos secos','Aceitunas'])
+function shop(key){return d1.has(key)?'D1':'Madrid'}
+let filterShop='Ambos'
+function restock(){
+ let html='<h2>Reponer esta semana</h2>Indica el total que quieres tener antes de cocinar. Si el menú requiere más, prevalece el menú. En Mercado se descuenta lo que tienes en casa. Para aseo, cuenta paquetes o unidades.'
+ for(const [title,keys] of [['D1 · Cocina y aseo',home],['D1 · Alimentos',pantry],['Madrid · Despensa',madrid]]){
+ html+='<article><h2>'+title+'</h2>'+keys.map(k=>'<div class=row>'+k+field('stock',k)+unit(k)+'</div>').join('')+'</article>'
+ }
+ return html
+}
+function hygiene(){
+ const review=home.filter(k=>!s.stock[k])
+ const count=review.filter(k=>!s.reviewed[k]).length
+ let html='<article><h2>D1 · Aseo y hogar</h2><p>'+count+' por revisar. Marca «Ya hay» o añade una unidad a la compra. Ajusta otras cantidades en Reponer.</p>'
+ for(const k of review){
+ html+='<div class=row><span>'+k+'</span><label><input type=checkbox data-key="'+k+'" '+(s.reviewed[k]?'checked':'')+' onchange="s.reviewed[this.dataset.key]=this.checked;show(1)">Ya hay</label><button data-key="'+k+'" onclick="addHome(this.dataset.key)">+ 1</button></div>'
+ }
+ return html+'</article>'
+}
+function addHome(k){
+ s.stock[k]=(s.have[k]||0)+1
+ delete s.done[k]
+ delete s.reviewed[k]
+ show(1)
+}
+function total(){
+ const t={...s.base}
+ function add(items){for(const [k,n] of Object.entries(items))t[k]=(t[k]||0)+n}
+ s.plan.forEach((id,i)=>{add(componentesItems(i));add(saladItems(i));if(s.dinner[i])add({'Res para bistec':300,Papa:250})})
+ add(s.reserve)
+ if(t.Pimentón){t['Pimentón rojo']=(t['Pimentón rojo']||0)+t.Pimentón;delete t.Pimentón}
+ for(const [k,n] of Object.entries(s.stock))t[k]=Math.max(t[k]||0,n)
+ return t
+}
+function buy(k,n){return Math.max(0,n-(s.have[k]||0))}
+function move(delta){
+ week+=delta
+ s=data[week]??={plan:week%2?[7,8,9,10,12,13,11]:[0,1,2,3,4,5,6],base:{...basics},reserve:{'Res adicional':0,Papa:0,'Papa amarilla':0,'Papas air fryer':0,Yuca:0},have:{},done:{},dinner:{}}
+ const date=d=>new Date(2026,11,14+7*week+d).toLocaleDateString('es-CO',{day:'numeric',month:'short'})
+ s.reviewed??={}
+ s.stock??={}
+ s.options??=days.map(()=>({}))
+ s.salad??=s.plan.map(id=>defaults[id])
+ s.salad.forEach((v,i)=>{if(v===1||v===12){
+ if(!s.previousSalads)s.previousSalads={}
+ s.previousSalads[i]=v
+ s.salad[i]=defaults[s.plan[i]]
+ }})
+ document.getElementById('period').textContent=date(0)+' – '+date(6)
+ document.getElementById('cook').textContent='Cocina · '+(week%2?'turno 2':'turno 1')+' · Mercado '+date(-2)
+ show(tab)
+}
+function field(group,k){return '<input type=number min=0 aria-label="'+k+'" value="'+(s[group][k]||0)+'" onchange="s.'+group+'[this.getAttribute(\'aria-label\')]=Math.max(0,Number(this.value));show(tab)">'}
+function listItems(items){return '<small>'+Object.entries(items).map(([k,n])=>k+' '+n+' '+unit(k)).join(' · ')+'</small>'}
+function show(view){
+ tab=view
+ let h=''
+ if(!tab){
+ h='<h2>Almuerzos de la semana</h2>4 adultos · 5 porciones de proteína. Cantidades estimadas. <button onclick="approve()">Ver lista de compras</button>'
+ s.plan.forEach((id,i)=>{
+ const [,side,,steps]=recipes[id];const items=componentesItems(i)
+ const salad=salads[s.salad[i]]
+ const picker=(s.previousSalads?.[i]?'<p>Tu ensalada de garbanzos pasó a platos fuertes. <button onclick="changeMeal('+i+','+(s.previousSalads[i]===12?47:id===3?44:38)+')">Elegir garbanzos</button></p>':'')+suggestions(i,id)+'<small>ENSALADA</small><select aria-label="Ensalada '+days[i]+'" onchange="s.salad['+i+']=Number(this.value);show(0)">'+salads.map(([name],j)=>[1,12].includes(j)?'':'<option value="'+j+'" '+(s.salad[i]===j?'selected':'')+'>'+name+'</option>').join('')+'</select>'+(salad[1]?'<p>'+salad[1]+'</p>'+choices(i)+listItems(saladItems(i)):'')
+ const changed=!!s.componentes?.[i]
+ h+='<article id="day'+i+'"><small>'+days[i].toUpperCase()+'</small><div class="meal">'+componentesTitulo(i)+'</div><details><summary>Cambiar o armar el almuerzo</summary><input type="search" placeholder="Buscar plato o proteína" aria-label="Buscar '+days[i]+'" oninput="buscarPlato(this,'+i+')"><div class="resultados"></div><select aria-label="'+days[i]+'" onchange="changeMeal('+i+',Number(this.value))">'+ordenados().map(j=>'<option value="'+j+'" '+(id===j?'selected':'')+'>'+recipes[j][0]+'</option>').join('')+'</select>'+componentesUI(i)+'</details>'+(id===14?'':'<details><summary>Ensalada · '+salad[0]+'</summary>'+picker+'</details>')+'<details><summary>Ingredientes y preparación</summary>'+listItems(items)+'<p>'+(changed?'Acompañamientos personalizados.':(steps||side))+'</p></details><label><input type=checkbox '+(s.dinner[i]?'checked':'')+' onchange="s.dinner['+i+']=this.checked;show(0)"> Cena opcional · 300 g de res y 250 g de papa</label></article>'
+ })
+ }else if(tab===5){h=vozUI()}else if(tab===4){h=restock()}else if(tab===3){
+ h='<h2>Recetario familiar</h2><input type=search placeholder="Buscar receta" oninput="filtrarFichas(this.value)"><br>4 adultos · Cantidades orientativas de compra. Arroz y legumbres en seco. Sal, pimienta y aceite de cocción al gusto. Las variantes y guarniciones son ajustables.<h2>Ensaladas</h2>'
+ function card([name,side,items,steps]){
+ return '<article><details><summary><b>'+name+'</b></summary><p>'+side+'</p>'+listItems(items)+'<p>'+(steps||'')+'</p></details></article>'}
+ h+=salads.filter((_,j)=>![0,1,12].includes(j)).sort((a,b)=>a[0].localeCompare(b[0],'es')).map(card).join('')+'<h2>Almuerzos</h2>'+recipes.filter((_,i)=>i!==14).sort((a,b)=>a[0].localeCompare(b[0],'es')).map(card).join('')
+ }else if(tab===2){
+ h='<h2>Desayunos</h2>Totales semanales sugeridos para huevos pericos, arepas, queso, fruta y yogur. Ajusta según la rotación.'
+ for(const group of ['base','reserve']){
+ if(group==='reserve')h+='<h2>Reserva al final de la semana</h2>Indica cuánto quieren conservar después de cocinar.'
+ h+='<article>'+Object.keys(s[group]).map(k=>'<div class=row>'+k+field(group,k)+unit(k)+'</div>').join('')+'</article>'
+ }
+ }else{
+ h=shopping()
+ }
+ document.getElementById('main').innerHTML=h
+ document.querySelectorAll('input[type=number]').forEach(input=>{
+ input.oninput=()=>{
+ const group=input.getAttribute('onchange').match(/s\.(\w+)\[/)?.[1]
+ if(group&&input.value!==''&&input.validity.valid){
+ s[group][input.getAttribute('aria-label')]=Number(input.value)
+ persist()
+ }
+ }
+ })
+ persist()
+}
+function normalizarMenu(v){return v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function ordenados(q=''){return recipes.map((r,j)=>j).filter(j=>normalizarMenu(recipes[j][0]).includes(normalizarMenu(q))).sort((a,b)=>recipes[a][0].localeCompare(recipes[b][0],'es'))}
+function buscarPlato(el,i){
+ const list=ordenados(el.value)
+ el.nextElementSibling.innerHTML=el.value?(list.slice(0,8).map(j=>'<button onclick="changeMeal('+i+','+j+')">'+recipes[j][0]+'</button>').join('')||'Sin coincidencias'):''
+}
+function filtrarFichas(q){document.querySelectorAll('main article').forEach(a=>a.hidden=!normalizarMenu(a.querySelector('summary').textContent).includes(normalizarMenu(q)))}
+// Cada entrada es el total para la mesa. El plato conserva las cantidades de su ficha.
+const sopasMenu = {
+  'Crema de ahuyama': {Ahuyama:600, Leche:180, Cebolla:70, Ajo:6},
+  'Crema de brócoli': {Brócoli:450, Papa:180, Leche:150, Cebolla:60},
+  'Crema de tomate y zanahoria': {Tomate:500, Zanahoria:250},
+  'Crema de zucchini': {Zucchini:550},
+  'Sopa de chócolo': {Maíz:600, Leche:350, Cebolla:100, Mantequilla:25},
+  'Sopa de lentejas': {Lentejas:140, Papa:200, Zanahoria:120},
+  'Sopa de verduras': {Papa:300, Zanahoria:120, Arvejas:80}
+}
+const guarnicionesMenu = {
+  'Aguacate': {Aguacate:2},
+  'Arepa': {Arepas:4},
+  'Arroz blanco': {Arroz:240},
+  'Arroz con arvejas': {Arroz:220, Arvejas:120},
+  'Arroz con coco': {Arroz:250,'Leche de coco':400},
+  'Brócoli al vapor': {Brócoli:400},
+  'Papa cocida': {Papa:700},
+  'Papas a la francesa': {'Papas air fryer':800},
+  'Patacones': {'Plátano verde':3},
+  'Plátano maduro': {'Plátano maduro':2},
+  'Puré de papa': {Papa:800,Leche:120,Mantequilla:30},
+  'Yuca cocida': {Yuca:900},
+  'Yuquitas': {'Yuquitas congeladas':800}
+}
+const componentesOriginales = new Map()
+function iniciarComponentes(){
+  if(componentesOriginales.size) return
+  const sopaPorId={1:'Sopa de verduras',3:'Crema de tomate y zanahoria',4:'Sopa de lentejas',11:'Crema de zucchini'}
+  const extrasPorId={
+    2:'Patacones',3:'Aguacate',6:'Yuca cocida',7:'Papas a la francesa',8:'Yuca cocida',
+    9:'Patacones',10:'Papas a la francesa',12:'Yuca cocida',13:'Puré de papa',
+    17:'Papa cocida',19:'Puré de papa',20:'Aguacate',21:'Plátano maduro',
+    25:'Papa cocida',35:'Yuca cocida',36:'Patacones',37:'Papas a la francesa'
+  }
+  const segundoPorId={7:'Aguacate',13:'Brócoli al vapor',35:'Arepa'}
+  recipes.forEach(([, , ingredients],id)=>{
+    const partes=[sopaPorId[id]||'']
+    if(ingredients.Arroz && ![7,15].includes(id)){
+      if([2,9,37].includes(id)) partes.push('Arroz con coco')
+      else partes.push(id===11?'Arroz con arvejas':'Arroz blanco')
+    }
+    if(extrasPorId[id]) partes.push(extrasPorId[id])
+    if(segundoPorId[id]) partes.push(segundoPorId[id])
+    if(id>=38&&id<50) partes.push(['Aguacate','Papas a la francesa','Yuquitas'][(id-38)%3])
+    while(partes.length<3) partes.push('')
+    const principal={...ingredients}
+    const cantidades={}
+    partes.forEach((nombre,pos)=>{
+      if(!nombre) return
+      const modelo=pos===0?sopasMenu[nombre]:guarnicionesMenu[nombre]
+      cantidades[nombre]={}
+      for(const clave of Object.keys(modelo)){
+        if(principal[clave]===undefined) continue
+        cantidades[nombre][clave]=principal[clave]
+        delete principal[clave]
+      }
+    })
+    componentesOriginales.set(id,{partes,principal,cantidades})
+  })
+  const simples=[
+    ['Carne de res a la plancha',{'Res para bistec':1000},2],
+    ['Lomo de cerdo a la plancha',{'Lomo de cerdo':900},8],
+    ['Pechuga de pollo a la plancha',{Pechuga:900},6],
+    ['Pollo al horno',{Perniles:1800},3],
+    ['Trucha a la plancha',{'Filete de trucha':1000},2]
+  ]
+  for(const [nombre,principal,ensalada] of simples){
+    const id=recipes.length
+    recipes.push([nombre,'Elige sopa y acompañantes.',principal])
+    defaults.push(ensalada)
+    componentesOriginales.set(id,{principal,cantidades:{},partes:['','','']})
+  }
+}
+function cambiarComponentes(i){
+  if(s.componentes) delete s.componentes[i]
+}
+function componentesDia(i){
+  const id=s.plan[i]
+  const base=componentesOriginales.get(id)
+  return s.componentes?.[i]?.id===id?s.componentes[i].partes:base.partes
+}
+function componentesItems(i){
+  const base=componentesOriginales.get(s.plan[i])
+  const items={...base.principal}
+  componentesDia(i).forEach((nombre,pos)=>{
+    const modelo=pos===0?sopasMenu:guarnicionesMenu
+    if(!Object.hasOwn(modelo,nombre))return
+    for(const [k,n] of Object.entries(base.cantidades[nombre]||modelo[nombre])){
+      items[k]=(items[k]||0)+n
+    }
+  })
+  return items
+}
+function componentesTitulo(i){
+  const id=s.plan[i]
+  const actual=componentesDia(i)
+  const base=componentesOriginales.get(id)
+  if(actual.every((nombre,p)=>nombre===base.partes[p]))return recipes[id][0]
+  const principal=id===24?'Sopa de chócolo con carne a la plancha':recipes[id][0].split(' (')[0]
+  return [principal,...actual.filter(Boolean)].join(' · ')
+}
+function escogerComponente(i,pos,nombre){
+  const partes=componentesDia(i).slice()
+  partes[pos]=nombre
+  s.componentes??={}
+  s.componentes[i]={id:s.plan[i],partes}
+  s.approved=false
+  show(0)
+}
+function componentesUI(i){
+  const id=s.plan[i]
+  if(id===14)return ''
+  const partes=componentesDia(i)
+  const rotulos=['Sopa o crema','Acompañante','Segundo acompañante']
+  return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:8px">'+partes.map((actual,pos)=>{
+    if(pos===0&&[20,24,27,28,29,36].includes(id))return ''
+    const opciones=Object.keys(pos===0?sopasMenu:guarnicionesMenu).sort((a,b)=>a.localeCompare(b,'es'))
+    const lista=opciones.filter(n=>actual===n||!partes.includes(n))
+    return '<label><small>'+rotulos[pos]+'</small><select onchange="escogerComponente('+i+','+pos+',this.value)"><option value="">Sin añadir</option>'+
+      lista.map(n=>'<option'+(actual===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  }).join('')+'</div>'
+}
+
+
+// Las cantidades declaradas son existencias totales de la semana.
+const inventarioVoz = (() => {
+  let microfono
+  const limpiar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const html = texto => String(texto).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+  const numeros = {
+    cero:0, un:1, una:1, uno:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6,
+    siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, quince:15, veinte:20,
+    treinta:30, cuarenta:40, cincuenta:50, cien:100, doscientos:200, trescientos:300,
+    cuatrocientos:400, quinientos:500, seiscientos:600, setecientos:700,
+    ochocientos:800, novecientos:900, mil:1000, medio:0.5, media:0.5, cuarto:0.25
+  }
+  const variantes = {
+    'cebolla cabezona':'Cebolla', 'cebolla blanca':'Cebolla', 'papa pastusa':'Papa',
+    'papa criolla':'Papa amarilla', 'yogur griego':'Yogur', 'yogurt griego':'Yogur',
+    'queso en lonchas':'Queso', 'pechuga de pollo':'Pechuga','tomate maduro':'Tomate',
+    'pepino cohombro':'Pepino','salsa de soya':'Soya','aceite oliva':'Aceite de oliva',
+    'limones':'Limón','aguacates':'Aguacate','ajos':'Ajo','ajonjoli':'Ajonjolí',
+    'arverja':'Arvejas','semillas de calabaza':'Semillas de calabaza'
+  }
+  const unidades = {
+    kg:['g',1000], kilo:['g',1000], kilogramo:['g',1000], libra:['g',500], lb:['g',500],
+    gramo:['g',1], gr:['g',1], g:['g',1], litro:['ml',1000], l:['ml',1000],
+    mililitro:['ml',1], ml:['ml',1], unidad:['u',1], unidades:['u',1], docena:['u',12], paquete:['paq./u',1]
+  }
+  function catalogo(){
+    const claves = new Set([...Object.keys(total()), ...Object.keys(s.have), ...Object.values(variantes)])
+    for(const plato of [...recipes,...salads]) Object.keys(plato[2]).forEach(k=>claves.add(k))
+    for(const k of [...pantry,...madrid,...home]) claves.add(k)
+    return [...claves].sort((a,b)=>a.localeCompare(b,'es'))
+  }
+  function detectar(texto, nombres){
+    const alias = new Map(nombres.map(k=>[limpiar(k),k]))
+    for(const [k,v] of Object.entries(variantes))alias.set(k,v)
+    for(const [name,key] of [...alias]){
+      const plural = name.replace(/([aeiou])\b/g,'$1s')
+      if(!alias.has(plural))alias.set(plural,key)
+      const singular = name.replace(/([aeiou])s\b/g,'$1')
+      if(!alias.has(singular))alias.set(singular,key)
+    }
+    const claves = [...alias.keys()].sort((a,b)=>b.length-a.length)
+    const base = limpiar(texto).replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([a-z])/g,'$1 $2')
+      .replace(/\bun cuarto\b/g,'cuarto').replace(/\b1\/2\b/g,'media').replace(/\b1\/4\b/g,'cuarto')
+      .replace(/\b(kilos?|libras?|litros?) y medi[oa]\b/g,'$1 masmedio')
+    let agotado=false
+    return base.split(/[,;\n]+|\.(?!\d)|\by\b|(?=\bno tengo\b)|(?<!no )(?=\btengo\b)/).filter(t=>t.trim()).map(frase=>{
+      const linea=' '+frase.trim().replace(/\s+/g,' ')+' '
+      if(/\bno (tengo|queda|hay)\b/.test(linea))agotado=true
+      else if(/\b(tengo|hay|queda|quedan|tenemos)\b/.test(linea))agotado=false
+      const nombre=claves.find(n=>linea.includes(' '+n+' '))
+      const producto=alias.get(nombre)
+      if(!producto)return {frase}
+      const resto=linea.replace(' '+nombre+' ',' ')
+      const tokens=resto.trim().split(/\s+/)
+      const medidas=tokens.map(t=>unidades[t]||unidades[t.replace(/s$/,'')]).filter(Boolean)
+      const valores=tokens.map(t=>/^\d+(\.\d+)?$/.test(t)?Number(t):numeros[t]).filter(Number.isFinite)
+      let cantidad, nota=''
+      const requerida=unit(producto)
+      if(agotado && !valores.length){
+        cantidad=0
+        nota='Sin existencias. Para comprar extras usa Reponer.'
+      }else if(/\bsuficiente\b/.test(resto))cantidad=total()[producto]
+      else if(valores.length===1&&medidas.length<=1&&!agotado){
+        const [origen,multiplo]=medidas[0]||['u',1]
+        let n=(valores[0]+(tokens.includes('masmedio')?0.5:0))*multiplo
+        if(tokens.includes('casi')){n*=0.9;nota='Estimación del 90 %'}
+        if(origen===requerida||(!medidas.length&&n===0))cantidad=Math.round(n)
+        else if(producto==='Limón'&&origen==='g'&&requerida==='u'){
+          cantidad=Math.floor(n/100)
+          nota='Estimación de 100 g por limón'
+        }
+      }
+      return {frase,producto,cantidad,nota}
+    })
+  }
+  function ui(){
+    return '<article><h2>¿Qué tienes en casa?</h2><p>Di o escribe cantidades separadas por pausas o comas. Una libra equivale a 500 g.</p>'+
+      '<textarea id="dictado" rows="4" style="width:100%;font:inherit;box-sizing:border-box" placeholder="Media libra de tomate, dos pepinos y casi un kilo de papa" oninput="inventarioVoz.editar(this.value)">'+html(s.dictado||'')+'</textarea>'+
+      '<button id="hablar" onclick="iniciarVoz()">Dictar</button><button onclick="inventarioVoz.revisar()">Revisar cantidades</button>'+
+      '<p role="status" id="estadoVoz">También puedes usar el micrófono del teclado. El dictado del navegador puede procesar audio en línea.</p><div id="revisionVoz"></div></article>'
+  }
+  const el=id=>document.getElementById(id)
+  function editar(value){
+    s.dictado=value
+    el('revisionVoz').innerHTML=''
+    persist()
+  }
+  function iniciar(){
+    if(microfono){microfono.stop();return}
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+    const status=el('estadoVoz')
+    const boton=el('hablar')
+    const semana=s
+    const ayuda='Usa el micrófono del teclado o escribe el inventario y pulsa Revisar cantidades.'
+    if(!Speech){status.textContent=ayuda;return}
+    const rec=new Speech()
+    rec.lang='es-CO'
+    rec.continuous=true
+    let fallo=false
+    rec.onresult=event=>{
+      if(s!==semana||!boton.isConnected){rec.stop();return}
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        if(!event.results[i].isFinal)continue
+        const campo=el('dictado')
+        campo.value=[campo.value.trim(),event.results[i][0].transcript.trim()].filter(Boolean).join(', ')
+        editar(campo.value)
+      }
+    }
+    rec.onerror=()=>{fallo=true;status.textContent='No se pudo escuchar. '+ayuda}
+    rec.onend=()=>{
+      microfono=null
+      boton.textContent='Dictar'
+      if(!fallo&&boton.isConnected&&s===semana)revisar()
+    }
+    try{
+      rec.start()
+      microfono=rec
+      boton.textContent='Terminar dictado'
+      status.textContent='Escuchando…'
+    }catch{status.textContent=ayuda}
+  }
+  function revisar(){
+    if(microfono){microfono.stop();return}
+    const nombres=catalogo()
+    const filas=detectar(el('dictado').value,nombres)
+    el('estadoVoz').textContent=filas.length?'Cada fila reemplaza la existencia anterior. Completa los espacios vacíos o quita las filas que no necesitas.':'Escribe o dicta un producto para empezar.'
+    el('revisionVoz').innerHTML=filas.map(({frase,producto,cantidad,nota})=>
+      '<fieldset style="border:1px solid #ccc;min-width:0"><legend>'+html(frase)+'</legend>'+
+      '<select aria-label="Producto" onchange="inventarioVoz.cambiar(this)"><option value="">Elige producto</option>'+
+      nombres.map(k=>'<option '+(k===producto?'selected':'')+'>'+html(k)+'</option>').join('')+'</select>'+
+      '<input aria-label="Cantidad disponible" min="0" type="number" value="'+(cantidad??'')+'"> <span>'+html(producto?unit(producto):'')+'</span>'+
+      '<button onclick="this.parentElement.remove()">Quitar</button><p>'+html(nota||'')+'</p></fieldset>').join('')+
+      (filas.length?'<button onclick="aplicarInventario()">Aplicar y ver mercado</button>':'')
+  }
+  function cambiar(select){
+    const fila=select.parentElement
+    fila.querySelector('input').value=''
+    fila.querySelector('span').textContent=select.value?unit(select.value):''
+    fila.querySelector('p').textContent=''
+  }
+  function aplicar(){
+    const cambios=new Map()
+    for(const fila of el('revisionVoz').querySelectorAll('fieldset')){
+      const k=fila.querySelector('select').value
+      const input=fila.querySelector('input')
+      if(!k||!input.value||!input.validity.valid||cambios.has(k)){
+        fila.querySelector('p').textContent=cambios.has(k)?'Producto repetido. Deja una sola fila con el total.':'Completa el producto y la cantidad o quita la fila.'
+        input.focus()
+        return
+      }
+      cambios.set(k,Number(input.value))
+    }
+    for(const [k,n] of cambios)s.have[k]=n
+    s.dictado=''
+    persist()
+    show(1)
+  }
+  return {ui,iniciar,editar,revisar,cambiar,aplicar,detectar,catalogo}
+})()
+function vozUI(){return inventarioVoz.ui()}
+function iniciarVoz(){inventarioVoz.iniciar()}
+function aplicarInventario(){inventarioVoz.aplicar()}
+
+
+// La impresión reúne las dos tiendas aunque la pantalla tenga un filtro.
+function imprimirMercado() {
+  const pendientes = []
+  for (const [nombre, necesario] of Object.entries(total())) {
+    const cantidad = buy(nombre, necesario)
+    if (cantidad > 0 && s.done[nombre] !== cantidad) {
+      pendientes.push({
+        nombre,
+        medida: amount(nombre, cantidad),
+        tienda: shop(nombre),
+        grupo: category(nombre)
+      })
+    }
+  }
+  if (!pendientes.length) {
+    window.alert('Ya tienes todo. No quedan productos por comprar.')
+    return
+  }
+  const ordenar = new Intl.Collator('es', { sensitivity: 'base' })
+  pendientes.sort((a,b) => ordenar.compare(a.tienda,b.tienda) ||
+    ordenar.compare(a.grupo,b.grupo) || ordenar.compare(a.nombre,b.nombre))
+
+  document.getElementById('hoja-mercado')?.remove()
+  const hoja = document.createElement('div')
+  hoja.id = 'hoja-mercado'
+  const estilo = document.createElement('style')
+  estilo.textContent = `
+    @page { size: A4 portrait; margin: 9mm }
+    #hoja-mercado {display:none}
+    @media print {
+      html, body { margin:0!important; padding:0!important; max-width:none!important;
+        height:auto!important; background:white!important; display:block!important }
+      body > :not(#hoja-mercado) {display:none!important}
+      #hoja-mercado {display:block!important; width:190mm; color:#151515;
+        font:var(--tam) Arial,sans-serif; break-inside:avoid}
+      #hoja-mercado .cabecera {display:flex;justify-content:space-between;align-items:baseline;
+        font:bold 15pt Georgia,serif; padding-bottom:2mm; border-bottom:1pt solid #16382f}
+      #hoja-mercado .cabecera span {font:10pt Arial,sans-serif}
+      #hoja-mercado .columnas {display:grid;gap:6mm;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+      #hoja-mercado .renglon {height:var(--alto);display:flex;align-items:center;gap:.4em;
+        box-sizing:border-box;border-bottom:.4pt solid #ccc;white-space:nowrap}
+      #hoja-mercado .grupo {font-weight:bold;color:#143e32;border-bottom:1pt solid #143e32}
+      #hoja-mercado .producto::before {content:"";width:.83em;height:.83em;
+        flex:none;border:.8pt solid #333;box-sizing:border-box}
+      #hoja-mercado .medida {font-weight:bold;margin-left:auto}
+    }`
+  hoja.append(estilo)
+  function agregar(padre, clase, texto, etiqueta='div') {
+    const nodo = document.createElement(etiqueta)
+    nodo.className = clase
+    nodo.textContent = texto
+    padre.append(nodo)
+    return nodo
+  }
+  const titulo = agregar(hoja,'cabecera','Mercado familiar')
+  agregar(titulo,'',document.getElementById('period').textContent + ' · ' +
+    pendientes.length + ' pendientes','span')
+  const columnas = agregar(hoja,'columnas','')
+  const numero = pendientes.length > 108 ? 3 : pendientes.length > 22 ? 2 : 1
+  const ancho = (190 - (numero - 1)*6)/numero
+  const lista = []
+  let seccion = ''
+  for (const item of pendientes) {
+    const grupo = item.tienda + ' · ' + item.grupo
+    if (grupo !== seccion) lista.push({ titulo: grupo })
+    lista.push({...item, grupo})
+    seccion = grupo
+  }
+  const corte = Math.ceil(lista.length / numero)
+  const bloques = []
+  for (let i = 0; i < lista.length;) {
+    const fin = i + corte
+    const bloque = lista.slice(i, fin)
+    if (bloque.at(-1).titulo) bloque.pop()
+    i += bloque.length
+    if (!bloque[0].titulo) bloque.unshift({titulo: bloque[0].grupo + ' (cont.)'})
+    bloques.push(bloque)
+  }
+  // Reunir el último renglón si un encabezado pasó a la columna siguiente.
+  if (bloques.length > numero) {
+    const resto = bloques.pop()
+    if (resto[0].titulo.endsWith('(cont.)')) resto.shift()
+    bloques.at(-1).push(...resto)
+  }
+  const alto = Math.min(8, 261 / Math.max(...bloques.map(b => b.length)))
+  const puntos = Math.min(11, alto*2)
+  hoja.style.setProperty('--cols', numero)
+  hoja.style.setProperty('--alto', alto+'mm')
+  hoja.style.setProperty('--tam', puntos+'pt')
+  const medidor = document.createElement('canvas').getContext('2d')
+  medidor.font = 'bold 100px Arial'
+  for (const bloque of bloques) {
+    const columna = agregar(columnas,'','')
+    for (const item of bloque) {
+      const fila = agregar(columna, item.titulo ? 'renglon grupo' : 'renglon producto',
+        item.titulo || item.nombre)
+      if (!item.titulo) agregar(fila,'medida',item.medida,'span')
+      const largo = medidor.measureText(fila.textContent).width/100 + 2.2
+      fila.style.fontSize = Math.min(puntos, ancho*72/25.4/largo)+'pt'
+    }
+  }
+  document.body.append(hoja)
+  window.addEventListener('afterprint', () => hoja.remove(), {once:true})
+  window.print()
+}
+
+
+function importarSemana(input){
+ const file=input.files[0]
+ input.value=''
+ if(!file)return
+ file.text().then(raw=>{
+ const r=JSON.parse(raw)
+ const allowed=new Set([...home,...pantry,...madrid,...Object.keys(basics),...recipes.flatMap(a=>Object.keys(a[2])),...salads.flatMap(a=>Object.keys(a[2])),...Object.values(guarnicionesMenu).flatMap(Object.keys),...Object.values(sopasMenu).flatMap(Object.keys),'Res adicional','Semillas de calabaza'])
+ if(!Number.isSafeInteger(r.week)||Math.abs(r.week)>5000)throw Error()
+ const valid=(a,arr)=>Array.isArray(a)&&a.length===7&&a.every(n=>Number.isInteger(n)&&n>=0&&n<arr.length)
+ if(!valid(r.plan,recipes)||!valid(r.salad,salads))throw Error()
+ const fresh={plan:r.plan,salad:r.salad,done:{},dinner:{},approved:true}
+ for(const group of ['have','stock','reserve','base']){
+ fresh[group]={}
+ for(const [k,n] of Object.entries(r[group]||{})){
+ if(!allowed.has(k)||!Number.isFinite(n)||n<0||n>1000000)throw Error(k)
+ fresh[group][k]=n
+ }
+ }
+ if(data[r.week]&&!confirm('¿Cargar los siete platos y el inventario en esa semana? Se reemplazará su selección actual.'))return
+ week=r.week
+ data[week]=fresh
+ tab=1
+ move(0)
+ }).catch(e=>alert('Revisa el archivo de la semana. '+e.message))
+}
+iniciarComponentes()
+tab=0
+move(0)
+</script></html>
