@@ -1,7 +1,7 @@
 <!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>¿Qué comemos?</title>
 <style>body{background:#faf6ec;color:#183e34;font:16px/1.5 system-ui;margin:auto;max-width:780px;padding:20px}h1,h2{font: bold 38px Georgia;margin:12px 0}h2{font-size:24px}header{background:#174c3e;color:ivory;padding:24px;border-radius:24px}button,select,input{font:inherit;color:inherit;border:1px solid #adc3b8;border-radius:10px;padding:8px;background:white;max-width:100%;box-sizing:border-box}button{cursor:pointer;font-weight:600;background:#f5cb86;color:#26392c;border:none;margin:4px}nav{position:sticky;top:0;background:#faf6ec;padding:8px 0}article{background:white;border:1px solid #e2dfd4;padding:14px;border-radius:15px;margin:9px 0}select{width:100%;font-weight:bold;margin:6px 0}small,summary{color:#82602b}input[type=number]{width:85px}input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#174c3e}.row{display:grid;grid-template-columns:1fr 90px 105px;gap:4px;align-items:center;padding:9px 0;border-bottom:1px solid #ddd}label{overflow-wrap:anywhere}p{margin:6px 0}@media print{nav,button{display:none}article,.row{break-inside:avoid}}.meal{font:bold 21px/1.35 Georgia;padding:8px 0;overflow-wrap:anywhere}.meal small{font:16px system-ui}select{white-space:normal}.item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee}.item span{flex:1}.item b{white-space:nowrap}strong{color:#986120}summary{padding:10px 0;cursor:pointer}.active{background:#174c3e;color:white}nav{position:static}button{font-size:15px}#status{font-size:13px}article{break-inside:auto}@media print{.tools,details,#status{display:none}.item{break-inside:avoid}}body{background:#f5f5ed;color:#193e32}header{background:#124c3d;padding:22px}nav{display:flex;gap:4px;flex-wrap:wrap}button{font-size:15px;margin:3px;padding:10px 12px;border-radius:12px}nav button{background:white;border:1px solid #cedbd1}nav button:nth-child(2){background:#164d3d;color:white}summary{color:#275743;font-weight:600}article{padding:18px;margin:14px 0}input[type=search],textarea{width:100%;padding:12px;font:inherit;box-sizing:border-box}small{letter-spacing:.04em}#status{display:block;font-size:12px}details+details{border-top:1px solid #eee}.meal{font-size:23px}h1{font-size:36px}h2{font-size:24px}body{padding:12px}input[type=checkbox]{margin-right:6px}</style>
 <header>COCINA EN FAMILIA<h1>¿Qué comemos?</h1><button onclick="move(-1)">‹</button> <span id="period"></span> <button onclick="move(1)">›</button><p id="cook"></p></header>
-<nav><button onclick="show(0)">Mi semana</button><button onclick="show(1)">Mercado</button><button onclick="show(5)">Nevera · Voz</button><button onclick="show(2)">Básicos</button><button onclick="show(3)">Recetario</button><button onclick="show(4)">Reponer</button></nav><div class="tools"><button class="active" onclick="downloadWeek()">Guardar copia</button><button onclick="document.getElementById('cargar').click()">Cargar semana</button><input id="cargar" hidden type="file" accept=".json" onchange="importarSemana(this)"><span id="status"></span></div><main id="main"></main><script type="application/json" id="snapshot">{"id":"hogar","data":{},"week":0}</script>
+<nav><button onclick="show(0)">Mi semana</button><button onclick="show(1)">Mercado</button><button onclick="show(5)">Nevera · Voz</button><button onclick="show(2)">Básicos</button><button onclick="show(3)">Recetario</button><button onclick="show(4)">Reponer</button></nav><div class="tools"><button class="active" onclick="downloadWeek()">Descargar semana (.json)</button><button onclick="document.getElementById('cargar').click()">Cargar una semana guardada</button><input id="cargar" hidden type="file" accept=".json,.html" onchange="importarSemana(this)"><span id="status"></span></div><main id="main"><p>Abriendo el menú…</p><noscript>Abre el enlace en un navegador con JavaScript habilitado para usar el menú.</noscript></main><script type="application/json" id="snapshot">{"id":"hogar","data":{},"week":0}</script>
 <script>
 const recipes=[
 ['Pollo thai','Sin sopa.',{Pechuga:900,Arroz:260,'Leche de coco':400,Brócoli:250,Zucchini:200,Zanahoria:150,Puerro:100,'Pimentón rojo':180,'Crema de leche':150,Jengibre:15,Ajo:10,Curry:8,Soya:25}],
@@ -149,6 +149,7 @@ function changeMeal(i,id){
  s.plan[i]=id
  cambiarComponentes(i)
  show(0)
+ document.querySelector('#day'+i+' details').open=true
 }
 function suggestions(i,id){
  const picks=pairs[id]||[]
@@ -167,6 +168,7 @@ let previous=''
 let saved=null
 try{saved=JSON.parse(localStorage.getItem(key))}catch{}
 if(saved)previous=JSON.stringify(saved)
+if(!saved?.data||typeof saved.data!=='object'||Array.isArray(saved.data)||!Number.isSafeInteger(saved.week)) saved=null
 const initial=saved||embedded
 data=initial.data
 week=initial.week
@@ -189,12 +191,10 @@ function persist(){
  }catch{status.textContent='No se pudo guardar aquí. Descarga tu semana antes de salir.'}
 }
 function downloadWeek(){
- const copy=document.documentElement.cloneNode(true)
- copy.querySelector('#main').innerHTML=''
- copy.querySelector('#snapshot').textContent=JSON.stringify({data,week,id:Date.now()}).replaceAll('<','\\u003c')
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob(['<!doctype html>'+copy.outerHTML],{type:'text/html;charset=utf-8'}))
- link.download='Mi_mercado_'+new Date().toISOString().slice(0,10)+'.html'
+ const snapshot=JSON.stringify({...s,week},null,2)
+ link.href=URL.createObjectURL(new Blob([snapshot],{type:'application/json;charset=utf-8'}))
+ link.download='Semana_'+new Date(2026,11,14+7*week,12).toLocaleDateString('sv-SE')+'.json'
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
@@ -309,7 +309,7 @@ function show(view){
  tab=view
  let h=''
  if(!tab){
- h='<h2>Almuerzos de la semana</h2>4 adultos · 5 porciones de proteína. Cantidades estimadas. <button onclick="approve()">Ver lista de compras</button>'
+ h='<h2>Almuerzos de la semana</h2>4 adultos · 5 porciones de proteína. Cantidades estimadas.<p>Elige <b>Cambiar o armar el almuerzo</b> en cada día. La lista se actualiza con tu menú y lo que ingreses en <b>Nevera · Voz</b>.</p><button onclick="approve()">Ver lista de compras</button>'
  s.plan.forEach((id,i)=>{
  const [,side,,steps]=recipes[id];const items=componentesItems(i)
  const salad=salads[s.salad[i]]
@@ -459,6 +459,7 @@ function escogerComponente(i,pos,nombre){
   s.componentes[i]={id:s.plan[i],partes}
   s.approved=false
   show(0)
+  document.querySelector('#day'+i+' details').open=true
 }
 function componentesUI(i){
   const id=s.plan[i]
@@ -489,7 +490,7 @@ const inventarioVoz = (() => {
   }
   const variantes = {
     'cebolla cabezona':'Cebolla', 'cebolla blanca':'Cebolla', 'papa pastusa':'Papa',
-    'papa criolla':'Papa amarilla', 'yogur griego':'Yogur', 'yogurt griego':'Yogur',
+    'papa criolla':'Papa amarilla', 'papas para air fryer':'Papas air fryer', 'papas congeladas':'Papas air fryer', 'pimenton':'Pimentón rojo', 'yogur griego':'Yogur', 'yogurt griego':'Yogur',
     'queso en lonchas':'Queso', 'pechuga de pollo':'Pechuga','tomate maduro':'Tomate',
     'pepino cohombro':'Pepino','salsa de soya':'Soya','aceite oliva':'Aceite de oliva',
     'limones':'Limón','aguacates':'Aguacate','ajos':'Ajo','ajonjoli':'Ajonjolí',
@@ -516,11 +517,11 @@ const inventarioVoz = (() => {
       if(!alias.has(singular))alias.set(singular,key)
     }
     const claves = [...alias.keys()].sort((a,b)=>b.length-a.length)
-    const base = limpiar(texto).replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([a-z])/g,'$1 $2')
+    const base = limpiar(texto).replace(/\b\d{1,3}(?:\.\d{3})+\b/g,n=>n.replaceAll('.','')).replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)([a-z])/g,'$1 $2')
       .replace(/\bun cuarto\b/g,'cuarto').replace(/\b1\/2\b/g,'media').replace(/\b1\/4\b/g,'cuarto')
       .replace(/\b(kilos?|libras?|litros?) y medi[oa]\b/g,'$1 masmedio')
     let agotado=false
-    return base.split(/[,;\n]+|\.(?!\d)|\by\b|(?=\bno tengo\b)|(?<!no )(?=\btengo\b)/).filter(t=>t.trim()).map(frase=>{
+    return base.split(/[,;\n]+|\.(?!\d)|\by\b|(?=\bno tengo\b)|(?<!no )(?=\btengo\b)/).filter(t=>t.trim()&&!/^(ya|tambien|ademas)$/.test(t.trim())).map(frase=>{
       const linea=' '+frase.trim().replace(/\s+/g,' ')+' '
       if(/\bno (tengo|queda|hay)\b/.test(linea))agotado=true
       else if(/\b(tengo|hay|queda|quedan|tenemos)\b/.test(linea))agotado=false
@@ -541,7 +542,8 @@ const inventarioVoz = (() => {
         const [origen,multiplo]=medidas[0]||['u',1]
         let n=(valores[0]+(tokens.includes('masmedio')?0.5:0))*multiplo
         if(tokens.includes('casi')){n*=0.9;nota='Estimación del 90 %'}
-        if(origen===requerida||(!medidas.length&&n===0))cantidad=Math.round(n)
+        if(producto==='Huevos'&&/\b(panal(?:es)?|cubetas?|cartones?)\b/.test(resto))nota='Escribe cuántos huevos hay en total.'
+        else if(origen===requerida||(!medidas.length&&n===0))cantidad=Math.round(n)
         else if(producto==='Limón'&&origen==='g'&&requerida==='u'){
           cantidad=Math.floor(n/100)
           nota='Estimación de 100 g por limón'
@@ -751,7 +753,9 @@ function importarSemana(input){
  input.value=''
  if(!file)return
  file.text().then(raw=>{
- const r=JSON.parse(raw)
+ const oldSnapshot=raw.match(/<script\b[^>]*\bid=["']snapshot["'][^>]*>([\s\S]*?)<\/script\s*>/i)
+ const parsed=JSON.parse(oldSnapshot?oldSnapshot[1]:raw)
+ const r=oldSnapshot?{...parsed.data?.[parsed.week],week:parsed.week}:parsed
  const allowed=new Set([...home,...pantry,...madrid,...Object.keys(basics),...recipes.flatMap(a=>Object.keys(a[2])),...salads.flatMap(a=>Object.keys(a[2])),...Object.values(guarnicionesMenu).flatMap(Object.keys),...Object.values(sopasMenu).flatMap(Object.keys),'Res adicional','Semillas de calabaza'])
  if(!Number.isSafeInteger(r.week)||Math.abs(r.week)>5000)throw Error()
  const valid=(a,arr)=>Array.isArray(a)&&a.length===7&&a.every(n=>Number.isInteger(n)&&n>=0&&n<arr.length)
@@ -764,7 +768,22 @@ function importarSemana(input){
  fresh[group][k]=n
  }
  }
- if(data[r.week]&&!confirm('¿Cargar los siete platos y el inventario en esa semana? Se reemplazará su selección actual.'))return
+ for(const [i] of days.entries()){
+  if(r.dinner?.[i]===true) fresh.dinner[i]=true
+  const selection=r.componentes?.[i]
+  if(selection?.id!==r.plan[i]||!Array.isArray(selection.partes)||selection.partes.length!==3)continue
+  const validPart=(part,pos)=>part===''||part==null||Object.hasOwn(pos===0?sopasMenu:guarnicionesMenu,part)
+  if(selection.partes.every(validPart)){
+   fresh.componentes??={}
+   fresh.componentes[i]={id:selection.id,partes:selection.partes}
+  }
+ }
+ fresh.options=days.map((_,i)=>Object.fromEntries(['rucula','brotes','salsa'].filter(k=>r.options?.[i]?.[k]===true).map(k=>[k,true])))
+ fresh.reviewed=Object.fromEntries(home.filter(k=>r.reviewed?.[k]===true).map(k=>[k,true]))
+ for(const [k,n] of Object.entries(r.done||{})){
+  if(allowed.has(k)&&Number.isFinite(n)&&n>0&&n<=1000000)fresh.done[k]=n
+ }
+ if(data[r.week]&&!confirm('¿Restaurar esta copia? Se reemplazará la selección y el inventario de esa semana en este navegador.'))return
  week=r.week
  data[week]=fresh
  tab=1
